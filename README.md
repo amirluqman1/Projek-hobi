@@ -25,9 +25,15 @@ Kalau repo ni public, boleh aktifkan **GitHub Pages** (Settings → Pages → Br
 | `js/bunyi.js` | Bunyi enjin (`ENGINE`, gear) |
 | `js/multiplayer.js` | Sambung server, pemain lain |
 | `js/ui.js` | Panel bengkel |
+| `models/` | Model 3D dari Blender: `senja-sr.blend` (buka & ubah dalam Blender), `senja-sr.glb` (game guna), `bina_senja_sr.py` (skrip bina) |
 | `server/` | Server multiplayer (Node.js) |
 
 ⚠️ Kod guna **ES modules**, jadi `index.html` **tak boleh double-click**. Buka melalui GitHub Pages / githack, atau `python3 -m http.server` dalam folder ni dan buka `http://localhost:8000`.
+
+## Model Blender
+- **Senja SR** (kapcai sport rekaan): dibina dalam Blender 5.3 guna skrip `models/bina_senja_sr.py`, diilhamkan dari gaya kapcai sport moden (hitam + jalur ungu). Tiada logo atau nama jenama.
+- Bina semula: `blender --background --python models/bina_senja_sr.py` (tambah `-- --gambar` untuk gambar pratonton).
+- Peraturan model untuk game: 1 unit = 1 m, depan = -Y, origin atas lantai; objek `roda_depan`, `roda_belakang`, `handle`, `tongkat`; nama material = peranan (`paint`, `stripe`, `dark`, `metal`, `chrome`, `tire`, `rim`, `seat`, `glass`, `gold`, `head`, `tail`, `plate`).
 
 ## Server multiplayer (`server/`)
 - Kod server: `server/index.js` (Colyseus 0.15, Node.js). Pelanggan browser guna `colyseus.js@0.15.26`.

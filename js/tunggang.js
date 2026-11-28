@@ -3,7 +3,7 @@
 // =====================================================================
 import { COLLIDERS, JUNCTIONS, ROAD_W, inLake } from './dunia.js';
 import { hooks, input } from './input.js';
-import { vehicleRoot, vehicles } from './kenderaan.js';
+import { spinWheels, vehicleRoot, vehicles } from './kenderaan.js';
 import { state } from './teras.js';
 
 // ---------------- MOD TUNGGANG (Fasa 1a: depan & belakang) ----------------
@@ -30,6 +30,7 @@ import { state } from './teras.js';
 //   turn  : kuat belok (radian sesaat) masa laju rendah. 1.3 rad ≈ 75° sesaat
 const SPEC={
   kapcai:{top:40, accel:15,   brake:90,  rev:1.5, turn:1.5},
+  senja: {top:40, accel:15,   brake:90,  rev:1.5, turn:1.5},   // Senja SR: sama macam kapcai dulu (tala ikut suka)
   car:   {top:33, accel:4,   brake:10, rev:5,   turn:1.0}
 };
 const COAST=1.2;      // bila lepas minyak, laju turun sendiri (geseran + angin)
@@ -51,6 +52,7 @@ function groundY(x,z){
 // Nilai yang BERUBAH setiap frame dan dibaca oleh fail lain (bunyi, multiplayer,
 // kamera). Disimpan dalam satu objek "ride" sebab fail lain boleh BACA
 // pembolehubah yang di-export, tapi tak boleh UBAH. Isi objek pula boleh diubah.
+const qSteer=new THREE.Quaternion(), AXIS_Y=new THREE.Vector3(0,1,0);
 const ride={
   speed:0,   // laju sekarang (m/s). Negatif = undur.
   steer:0,   // stereng: -1 (kanan penuh) .. 0 (lurus) .. +1 (kiri penuh)
@@ -157,7 +159,7 @@ function updateRide(dt){
   if(inLake(x,z)) ride.speed -= ride.speed*2.5*dt;
 
   // (e) CONDONG
-  if(state.vehicle==='kapcai'){
+  if(u.bike){
     // FIZIK SEBENAR! Bila belok, badan ditarik ke luar selekoh (daya emparan).
     // Penunggang condong ke DALAM supaya graviti lawan tarikan tu.
     // Sudut seimbang: tan(condong) = laju × kadar pusing / graviti
@@ -167,6 +169,11 @@ function updateRide(dt){
     want=Math.max(-MAX_LEAN, Math.min(MAX_LEAN, want));
     ride.lean += (want-ride.lean)*(1-Math.exp(-6*dt));   // lembutkan: badan ambil masa untuk condong
     veh.rotation.x=ride.lean;
+    // Model Blender ada objek "handle": pusing ikut stereng (kurang bila laju)
+    if(u.handle){
+      qSteer.setFromAxisAngle(AXIS_Y, ride.steer*0.35/(1+Math.abs(ride.speed)*0.1));
+      u.handle.quaternion.copy(u.handleQ).multiply(qSteer);   // pusing ikut paksi handle sendiri (condong ikut fork)
+    }
   } else {
     // Kereta pula terbalik: badan "goyang" sikit ke LUAR selekoh (spring suspension).
     const roll=Math.max(-0.06, Math.min(0.06, ride.speed*yawRate/G*0.05));
@@ -175,9 +182,8 @@ function updateRide(dt){
     u.wheels[2].rotation.y=u.wheels[3].rotation.y=ride.steer*0.45;
   }
 
-  // (f) Roda berpusing: sudut (radian) = jarak / jejari roda.
-  // Tolak (-=) sebab bergerak ke depan bermaksud roda pusing ikut arah jam.
-  u.wheels.forEach(w=>{w.rotation.z -= ride.speed*dt/u.wr;});
+  // (f) Roda berpusing (lihat spinWheels dalam kenderaan.js)
+  spinWheels(u, ride.speed*dt);
 }
 
 // Dikongsi dengan fail lain:

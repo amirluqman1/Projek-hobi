@@ -37,6 +37,7 @@
     <div class="label">Kenderaan</div>
     <div class="seg" id="segVehicle">
       <button type="button" data-v="kapcai" aria-pressed="true">Kapcai</button>
+      <button type="button" data-v="senja" aria-pressed="false">Senja SR</button>
       <button type="button" data-v="car" aria-pressed="false">Kereta</button>
     </div>
   </div>
@@ -104,6 +105,8 @@
 
 <!-- Pustaka luar: three.js (3D) dan Colyseus (multiplayer). Biasa, bukan module. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GLTFLoader: baca model 3D dari Blender (.glb) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/colyseus.js@0.15.26/dist/colyseus.js"></script>
 <!-- Kod game kita: main.js import fail-fail lain sendiri -->
 <script type="module" src="js/main.js"></script>

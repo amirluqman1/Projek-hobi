@@ -6,7 +6,6 @@ import { vehicleRoot, vehicles } from './kenderaan.js';
 import { camera, canvas, hot, state, target } from './teras.js';
 import { ride } from './tunggang.js';
 
-
 const RIDE_CAM={pitch:0.2};
 // ---------------- camera orbit ----------------
 // orbit.auto: kamera pusing sendiri bila lama tak disentuh (mod bengkel)

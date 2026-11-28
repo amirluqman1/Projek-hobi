@@ -44,5 +44,6 @@ function lambert(opts){ return new THREE.MeshLambertMaterial(opts); }
 // Titik yang kamera pandang (biasanya tengah kenderaan)
 const target=new THREE.Vector3(0,0.72,-1.8);
 
+
 // Dikongsi dengan fail lain:
 export { bakeAO, camera, canvas, canvasTex, hemi, hot, lambert, noise, rand, renderer, scene, state, sun, target, world };

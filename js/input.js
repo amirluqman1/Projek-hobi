@@ -4,7 +4,6 @@
 // =====================================================================
 import { state } from './teras.js';
 
-
 const input={gas:false, brake:false, left:false, right:false};  // keadaan butang SEKARANG
 // "hooks": tempat fail lain sangkut fungsi untuk dipanggil bila sesuatu berlaku.
 // Contoh: main.js letak initAudio() dalam hooks.onPress, supaya bunyi mula

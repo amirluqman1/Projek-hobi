@@ -1,7 +1,7 @@
 // =====================================================================
 //  MULTIPLAYER: sambung ke server Colyseus, lukis pemain lain ("hantu")
 // =====================================================================
-import { HERO, PAINTS, blob, buildCar, buildKapcai, vehicleRoot, vehicles } from './kenderaan.js';
+import { BUILD, HERO, PAINTS, blob, buildKapcai, spinWheels, vehicleRoot, vehicles } from './kenderaan.js';
 import { scene, state } from './teras.js';
 import { groundY, ride } from './tunggang.js';
 
@@ -56,11 +56,15 @@ async function connectNet(){
 
 // ---- Hantu (pemain lain) ----
 function makeGhost(p){
-  const body = p.vehicle==='car' ? buildCar() : buildKapcai();
-  if(body.userData.stand){ body.userData.stand.visible=false; body.rotation.x=0; } // kapcai tegak
+  const body=(BUILD[p.vehicle]||buildKapcai)();
   // Cat sendiri untuk setiap hantu: kalau kongsi material, semua moto jadi warna sama
   const paintMat=HERO.paint.clone(); paintMat.color.set(PAINTS[p.paint][1]);
-  body.traverse(o=>{ if(o.isMesh && o.userData.role==='paint') o.material=paintMat; });
+  const siapkan=()=>{
+    if(body.userData.stand) body.userData.stand.visible=false;   // tengah ditunggang: tongkat naik
+    body.traverse(o=>{ if(o.isMesh && o.userData.role==='paint') o.material=paintMat; });
+  };
+  // Model Blender mungkin belum siap dimuat: tunggu, baru siapkan
+  if(body.userData.spinAxis && !body.userData.loaded) body.userData.onLoad=siapkan; else siapkan();
   const group=new THREE.Group(); group.add(body);
   const sh=new THREE.Mesh(blob.geometry,blob.material); sh.position.y=0.015;
   sh.scale.set(body.userData.shadow[0],1,body.userData.shadow[1]); group.add(sh);
@@ -82,7 +86,7 @@ function updateNet(dt){
   if(net.sendT>=1/SEND_RATE){
     net.sendT=0;
     room.send('gerak',{x:vehicleRoot.position.x, z:vehicleRoot.position.z, h:state.heading,
-      l:state.vehicle==='kapcai'?vehicles.kapcai.rotation.x:0, s:ride.speed});
+      l:vehicles[state.vehicle].userData.bike?vehicles[state.vehicle].rotation.x:0, s:ride.speed});
   }
   const rupa=state.vehicle+':'+state.paint;           // tukar kenderaan/cat? beritahu server
   if(rupa!==net.lastRupa){ net.lastRupa=rupa; room.send('rupa',{vehicle:state.vehicle, paint:state.paint}); }
@@ -101,8 +105,9 @@ function updateNet(dt){
     // TERSENTAK-SENTAK. Itu sengaja, dan Fasa 2b (interpolation) akan betulkan.
     g.group.position.set(p.x, groundY(p.x,p.z), p.z);
     g.group.rotation.y=p.heading;
-    if(p.vehicle==='kapcai') g.body.rotation.x=p.lean;
-    const u=g.body.userData; u.wheels.forEach(w=>{ w.rotation.z-=p.speed*dt/u.wr; });
+    const u=g.body.userData;
+    if(u.bike) g.body.rotation.x=p.lean;
+    spinWheels(u, p.speed*dt);
   });
   for(const id of [...net.ghosts.keys()]) if(!seen.has(id)) removeGhost(id);  // dah keluar
   const n=room.state.players.size;

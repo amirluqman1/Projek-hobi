@@ -27,5 +27,7 @@ Baca `README.md` dulu untuk visi, keputusan teknikal dan pelan fasa projek ni.
 - Test multiplayer dalam container: jalankan server tempatan, Playwright `page.route` colyseus.js ke salinan npm (jsdelivr diblok).
 - GitHub Pages dah hidup dari `main`: https://amirluqman1.github.io/Projek-hobi/ . Cara kerja: kerja baru dalam branch, pemilik test guna raw.githack.com/amirluqman1/projek-hobi/<branch>/index.html, kemudian merge ke `main`.
 - Bunyi enjin: `js/bunyi.js` (Web Audio, `ENGINE` per kenderaan, gear dari pecahan `SPEC.top`). Audio cuma boleh mula dalam tekanan butang (`initAudio()`).
-- Pemilik tengah belajar Blender untuk design kapcai sendiri (mungkin kitbash dari model CC0). Model `.glb` nanti ganti `buildKapcai()`; fizik tak perlu diubah.
-- Nota test: cdnjs & jsdelivr diblok dalam container cloud. Untuk test dengan Playwright: `python3 -m http.server 8000` (modules tak jalan atas file://), ambil `three@0.128.0` & `colyseus.js@0.15.26` dari npm dan `page.route` ke fail tu.
+- Pemilik tengah belajar Blender untuk design kapcai sendiri (mungkin kitbash dari model CC0).
+- Model Blender pertama: **Senja SR** (`models/`, kenderaan `senja`), dibina guna `bpy` (pip install bpy dalam venv; Blender 5.3 jalan headless dalam container). Dimuat oleh `buildSenja()` dalam kenderaan.js guna THREE.GLTFLoader (r128 examples/js). Moto dikenal guna `userData.bike`, roda model Blender pusing ikut paksi X (`spinAxis:'x'`, `spinWheels()`). Model baru dari pemilik: ikut peraturan nama objek/material dalam README.
+- Gambar rujukan pemilik ada jenama sebenar: buat versi rekaan, jangan salin logo/nama model.
+- Nota test: cdnjs & jsdelivr diblok dalam container cloud. Untuk test dengan Playwright: `python3 -m http.server 8000` (modules tak jalan atas file://), ambil `three@0.128.0` (termasuk examples/js/loaders/GLTFLoader.js) & `colyseus.js@0.15.26` dari npm dan `page.route` ke fail tu.

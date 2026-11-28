@@ -23,7 +23,6 @@ import { ride, updateRide } from './tunggang.js';
 import { syncUI } from './ui.js';
 import { applyTime, updateLamps } from './waktu.js';
 
-
 // Sambung "hooks": input.js & tunggang.js tak kenal bunyi.js; main.js yang kenalkan.
 hooks.onPress=initAudio;
 hooks.onCrash=playThud;
@@ -34,10 +33,13 @@ function setMode(m){
   state.mode=m;
   document.body.classList.toggle('riding',m==='ride');
   ride.speed=0; ride.steer=0; ride.lean=0; for(const k in input) input[k]=false;
-  // Kapcai: tegak dan naikkan tongkat sisi bila ditunggang
-  const k=vehicles.kapcai;
-  k.rotation.x = m==='ride' ? 0 : -0.13;
-  k.userData.stand.visible = (m!=='ride');
+  // Moto: tegak dan naikkan tongkat sisi bila ditunggang; senget atas tongkat bila parking
+  for(const v of Object.values(vehicles)){
+    if(!v.userData.bike) continue;
+    v.rotation.x = m==='ride' ? 0 : -0.13;
+    if(v.userData.stand) v.userData.stand.visible = (m!=='ride');
+    if(v.userData.handle) v.userData.handle.quaternion.copy(v.userData.handleQ);
+  }
   vehicles.car.rotation.x=0; vehicles.car.userData.wheels.forEach(w=>w.rotation.y=0);
   hintEl.textContent = m==='ride'
     ? 'W / ↑ pecut · S / ↓ brek, tahan untuk undur · A D / ← → belok · M bunyi · seret untuk tengok sekeliling'

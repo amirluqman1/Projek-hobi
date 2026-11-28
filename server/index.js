@@ -21,7 +21,7 @@ const { Schema, MapSchema, defineTypes } = require('@colyseus/schema');
 // float32 = nombor perpuluhan 4 bait. uint8 = nombor bulat 0..255 (1 bait).
 class Player extends Schema {}
 defineTypes(Player, {
-  vehicle: 'string',   // 'kapcai' atau 'car'
+  vehicle: 'string',   // 'kapcai', 'senja' atau 'car'
   paint:   'uint8',    // nombor warna cat (0..7)
   x: 'float32', z: 'float32',        // kedudukan atas lantai (meter)
   heading: 'float32',                // arah hadap (radian)
@@ -35,6 +35,7 @@ class LepakState extends Schema {
 defineTypes(LepakState, { players: { map: Player } });
 
 // Had dunia (sama macam dalam index.html). Server tolak nombor pelik.
+const VEHICLES = ['kapcai', 'senja', 'car'];   // kenderaan yang dibenarkan
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v)) ? v : d;
 
@@ -62,14 +63,14 @@ class LepakRoom extends Room {
     this.onMessage('rupa', (client, d) => {
       const p = this.state.players.get(client.sessionId);
       if (!p || !d) return;
-      if (d.vehicle === 'kapcai' || d.vehicle === 'car') p.vehicle = d.vehicle;
+      if (VEHICLES.includes(d.vehicle)) p.vehicle = d.vehicle;
       p.paint = clamp(Math.round(num(d.paint, p.paint)), 0, 7);
     });
   }
 
   onJoin(client, options) {
     const p = new Player();
-    p.vehicle = options && options.vehicle === 'car' ? 'car' : 'kapcai';
+    p.vehicle = options && VEHICLES.includes(options.vehicle) ? options.vehicle : 'kapcai';
     p.paint = clamp(Math.round(num(options && options.paint, 0)), 0, 7);
     p.x = -10 + Math.random() * 20; p.z = -1.8; p.heading = 0;
     this.state.players.set(client.sessionId, p);

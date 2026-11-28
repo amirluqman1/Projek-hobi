@@ -26,6 +26,7 @@ import { SPEC, ride } from './tunggang.js';
 
 const ENGINE={
   kapcai:{idle:1400, max:9000, cyl:1, shift:[0.22,0.45,0.7,1.0]},       // 4 gear
+  senja: {idle:1500, max:10500, cyl:1, shift:[0.18,0.36,0.55,0.77,1.0]}, // kapcai sport: 5 gear, RPM lebih tinggi
   car:   {idle:850,  max:6500, cyl:4, shift:[0.15,0.3,0.48,0.7,1.0]}    // 5 gear
 };
 let audio=null;   // dicipta bila pemain tekan Tunggang (lihat sebab di bawah)

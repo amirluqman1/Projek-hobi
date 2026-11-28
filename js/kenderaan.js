@@ -20,7 +20,9 @@ const HERO={
   metal:new THREE.MeshStandardMaterial({color:0x6f727a,metalness:0.8,roughness:0.4}),
   head:new THREE.MeshStandardMaterial({color:0xfffbe8,emissive:0xfff0c8,emissiveIntensity:0.5,roughness:0.2}),
   tail:new THREE.MeshStandardMaterial({color:0x4a0707,emissive:0xff2414,emissiveIntensity:0.35,roughness:0.3}),
-  plate:new THREE.MeshStandardMaterial({map:texPlate,roughness:0.5})
+  plate:new THREE.MeshStandardMaterial({map:texPlate,roughness:0.5}),
+  stripe:new THREE.MeshPhysicalMaterial({color:0x5a1aa0,metalness:0.3,roughness:0.25,clearcoat:1,clearcoatRoughness:0.05}), // jalur (Senja SR)
+  gold:new THREE.MeshStandardMaterial({color:0xc9962e,metalness:1,roughness:0.3})                                      // caliper brek
 };
 const PS2={
   paint:new THREE.MeshLambertMaterial({color:PAINTS[0][1]}),
@@ -80,7 +82,7 @@ function buildCar(){
     part(w,new THREE.CylinderGeometry(0.05,0.05,0.04,8).rotateX(Math.PI/2),'rim',0,0,sgn*0.13);
     for(let k=0;k<5;k++){const a=k/5*Math.PI*2; part(w,new THREE.BoxGeometry(0.17,0.04,0.025),'rim',Math.cos(a)*0.11,Math.sin(a)*0.11,sgn*0.128,0,0,a);}
   }
-  g.userData={target:0.75,shadow:[5.2,2.6],headPos:V(2.1,0.69,0),dist:5.8,wheels,wr,
+  g.userData={target:0.75,shadow:[5.2,2.6],headPos:V(2.1,0.69,0),dist:5.8,wheels,wr,bike:false,
     hit:{r:0.8, offs:[1.25,0,-1.25]}}; // 3 bulatan sepanjang badan kereta
   return g;
 }
@@ -146,7 +148,7 @@ function buildKapcai(){
   const stand=rod(g,V(-0.1,0.3,-0.12),V(-0.05,0.02,-0.34),0.014,'dark');
   g.rotation.x=-0.13; // senget ke kiri, atas tongkat sisi (tongkat di sebelah -z)
   g.position.y=0.02;
-  g.userData={target:0.72,shadow:[2.4,1.0],headPos:V(0.62,0.96,0),dist:3.6,wheels,wr,stand,
+  g.userData={target:0.72,shadow:[2.4,1.0],headPos:V(0.62,0.96,0),dist:3.6,wheels,wr,stand,bike:true,
     hit:{r:0.3, offs:[0.55,0,-0.55]}}; // 3 bulatan kecil: depan, tengah, belakang
   return g;
 }
@@ -156,7 +158,58 @@ const vehicleRoot=new THREE.Group(); scene.add(vehicleRoot);
 const shadowTex=glowTex('rgba(0,0,0,.75)','rgba(0,0,0,.45)');
 const blob=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));
 blob.position.y=0.015; vehicleRoot.add(blob);
-const vehicles={car:buildCar(),kapcai:buildKapcai()};
+// ---------------- MODEL BLENDER: Senja SR ----------------
+// Model ni dibina dalam BLENDER (lihat models/bina_senja_sr.py) dan dieksport
+// sebagai fail .glb. GLTFLoader baca fail tu. Fail dimuat turun di LATAR
+// (async): game terus jalan, dan moto "muncul" sebaik fail siap dimuat.
+//
+// Kod game cari bahagian ikut NAMA objek dalam Blender:
+//   roda_depan, roda_belakang -> berpusing   handle -> belok   tongkat -> sorok bila tunggang
+// dan tukar material ikut NAMA material (paint, stripe, dark, ...) kepada
+// material game (HERO/PS2). Sebab tu warna cat dari bengkel tetap jalan.
+const gltfLoader=window.THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+let senjaTemplate=null; const senjaWaiting=[];
+if(gltfLoader){
+  gltfLoader.load('models/senja-sr.glb',
+    gltf=>{ senjaTemplate=gltf.scene; senjaWaiting.splice(0).forEach(fillSenja); },
+    undefined, err=>console.warn('Model Senja SR tak dapat dimuat:',err));
+}
+function fillSenja(wrap){
+  const m=senjaTemplate.clone(true);
+  // Blender: depan = -Y. Lepas eksport (glTF): depan = +Z. Game: depan = +X.
+  // Pusing 90° supaya +Z jadi +X.
+  m.rotation.y=Math.PI/2;
+  m.traverse(o=>{ if(o.isMesh && HERO[o.material.name]){ o.userData.role=o.material.name; o.material=HERO[o.material.name]; } });
+  wrap.add(m);
+  const u=wrap.userData;
+  u.wheels=[m.getObjectByName('roda_depan'), m.getObjectByName('roda_belakang')].filter(Boolean);
+  u.handle=m.getObjectByName('handle'); if(u.handle) u.handleQ=u.handle.quaternion.clone();
+  u.stand=m.getObjectByName('tongkat');
+  u.loaded=true;
+  if(u.onLoad) u.onLoad(wrap);
+}
+function buildSenja(){
+  const wrap=new THREE.Group();
+  // spinAxis 'x': roda dalam model Blender berpusing ikut paksi X dia (bukan Z macam model kod)
+  wrap.userData={target:0.74,shadow:[2.4,1.0],headPos:V(0.66,0.86,0),dist:3.8,wheels:[],wr:0.293,
+    spinAxis:'x',bike:true,stand:null,hit:{r:0.3, offs:[0.6,0,-0.6]}};
+  if(senjaTemplate) fillSenja(wrap); else senjaWaiting.push(wrap);
+  return wrap;
+}
+// Roda berpusing: sudut (radian) = jarak / jejari. Model kod pusing ikut Z, model Blender ikut X.
+function spinWheels(u,dist){
+  const a=dist/u.wr;
+  u.wheels.forEach(w=>{ if(u.spinAxis==='x') w.rotation.x+=a; else w.rotation.z-=a; });
+}
+const BUILD={car:buildCar, kapcai:buildKapcai, senja:buildSenja};
+
+const vehicles={car:buildCar(),kapcai:buildKapcai(),senja:buildSenja()};
+// Bila model Blender siap dimuat: pakai material betul (hero/PS2), tongkat, kira segi tiga
+vehicles.senja.userData.onLoad=()=>{
+  applyStyle();
+  const st=vehicles.senja.userData.stand; if(st) st.visible=(state.mode!=='ride');
+  if(state.vehicle==='senja') applyVehicle();
+};
 // Kedudukan & arah disimpan pada vehicleRoot (induk), jadi kenderaan sendiri duduk di 0,0,0.
 Object.values(vehicles).forEach(v=>vehicleRoot.add(v));
 const headSpot=new THREE.SpotLight(0xfff0d0,0,26,0.42,0.55,1.4); scene.add(headSpot); scene.add(headSpot.target);
@@ -210,4 +263,4 @@ function updateHeadlights(){
 }
 
 // Dikongsi dengan fail lain:
-export { HERO, HERO_ENV, PAINTS, PS2, applyFinish, applyPaint, applyRim, applyStyle, applyVehicle, blob, buildCar, buildKapcai, headGlows, headSpot, updateHeadlights, vehicleRoot, vehicles };
+export { BUILD, HERO, HERO_ENV, PAINTS, PS2, applyFinish, applyPaint, applyRim, applyStyle, applyVehicle, blob, buildKapcai, headGlows, headSpot, spinWheels, updateHeadlights, vehicleRoot, vehicles };
